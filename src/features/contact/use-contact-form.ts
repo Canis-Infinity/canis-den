@@ -58,34 +58,28 @@ export function useContactForm({
     }
 
     setSubmitting(true)
-    const toastId = toast.add({
-      title: copy.sending,
-      description: copy.sendingDescription,
-      type: "loading",
-      timeout: 0,
-    })
-
     try {
-      await submitContactForm({ ...form, locale })
-      toast.update(toastId, {
-        title: copy.successTitle,
-        description: copy.successDescription,
-        type: "success",
-        timeout: 5000,
+      await toast.promise(submitContactForm({ ...form, locale }), {
+        loading: { title: copy.sending, description: copy.sendingDescription },
+        success: {
+          title: copy.successTitle,
+          description: copy.successDescription,
+          timeout: 5000,
+        },
+        error: {
+          title: copy.failureTitle,
+          description: copy.failureDescription,
+          timeout: 7000,
+          priority: "high",
+        },
       })
-      reset()
-      onSuccess()
     } catch {
-      toast.update(toastId, {
-        title: copy.failureTitle,
-        description: copy.failureDescription,
-        type: "error",
-        timeout: 7000,
-        priority: "high",
-      })
+      return
     } finally {
       setSubmitting(false)
     }
+    reset()
+    onSuccess()
   }
 
   return { form, errors, submitting, reset, setErrors, update, submit }
