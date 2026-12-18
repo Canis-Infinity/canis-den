@@ -28,7 +28,7 @@ npm run dev
 若 server 有 Docker Compose：
 
 ```bash
-docker compose up -d --force-recreate
+docker compose up -d --build --force-recreate
 ```
 
 網站會由 `link_canis_world` container 監聽 `7342` 連接埠。瀏覽器呼叫同源 `/api/*`，再由 Next.js container 代理到 backend 的 `7344` API。
@@ -37,10 +37,10 @@ docker compose up -d --force-recreate
 
 ```bash
 git pull
-docker compose up -d --force-recreate
+docker compose up -d --build --force-recreate
 ```
 
-Compose 會清除舊 `.next` 並從目前 Git source 重新建置，因此不會沿用舊 image 或舊前端產物。
+建置時從目前原始碼產生 standalone 映像，主機的 `.next` 不會掛載至容器。
 
 如需改用其他 backend 位址，可先設定 `INTERNAL_API_BASE_URL`，再重新執行相同的 Compose 指令。
 
@@ -65,3 +65,9 @@ npm run build
 ## 操作通知
 
 使用 [shadcn Base UI Toast](https://ui.shadcn.com/docs/components/base/toast)。單次提示使用 `toast.add`，非同步操作使用 `toast.promise` 在同一則通知中呈現進度和結果。失敗時 Promise 仍會拒絕，呼叫端須處理失敗並保留可重試的狀態。
+
+## 正式映像維護
+
+使用 Docker BuildKit 與 Node.js 24 多階段建置。更新程式後執行 `docker compose up -d --build`。更新基底時核對 Dockerfile 的版本及 SHA-256，執行 `docker compose build --pull --no-cache` 再執行 `docker compose up -d`，確保 Alpine 安全更新重新套用。正式映像不含 npm，請在有 npm 的建置環境執行 `npm audit`。
+
+映像只帶入 Next.js standalone 伺服器和靜態資源，以非 root 帳號執行。部署後驗證首頁與靜態資源。
